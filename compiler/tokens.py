@@ -2,6 +2,7 @@ from enum import Enum, auto
 
 
 class TokenType(Enum):
+
     KEYWORD = auto()
     IDENTIFIER = auto()
     NUMBER = auto()

@@ -1,7 +1,7 @@
 from compiler.lexer import Lexer
 
-with open("examples/hello.tn", encoding="utf-8") as f:
-    code = f.read()
+with open("examples/hello.tn", encoding="utf-8") as file:
+    code = file.read()
 
 lexer = Lexer(code)
 
