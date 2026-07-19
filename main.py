@@ -1,11 +1,19 @@
 from compiler.lexer import Lexer
+from compiler.parser import Parser
+from compiler.interpreter import Interpreter
 
-with open("examples/hello.tn", encoding="utf-8") as file:
-    code = file.read()
+source = """
+அ = 100
+ஆ = 200
 
-lexer = Lexer(code)
+பதிப்பி அ + ஆ
+""".strip()
 
+lexer = Lexer(source)
 tokens = lexer.tokenize()
 
-for token in tokens:
-    print(token)
+parser = Parser(tokens)
+program = parser.program()
+
+interpreter = Interpreter()
+interpreter.execute(program)

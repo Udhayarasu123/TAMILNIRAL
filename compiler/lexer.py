@@ -1,35 +1,45 @@
 from compiler.tokens import Token, TokenType
 
-KEYWORDS = {
-    "பதிப்பி"
-}
-
 
 class Lexer:
+
+    KEYWORDS = {
+        "பதிப்பி"
+    }
 
     def __init__(self, text):
         self.text = text
         self.pos = 0
-
-        if len(text) > 0:
-            self.current = text[0]
-        else:
-            self.current = None
+        self.current = self.text[0] if self.text else None
 
     def advance(self):
         self.pos += 1
 
-        if self.pos >= len(self.text):
-            self.current = None
-        else:
+        if self.pos < len(self.text):
             self.current = self.text[self.pos]
+        else:
+            self.current = None
 
-    def skip_space(self):
-        while self.current is not None and self.current.isspace():
+    def skip_whitespace(self):
+        while (
+            self.current is not None
+            and self.current in (" ", "\t", "\r")
+        ):
             self.advance()
 
-    def read_word(self):
+    def read_number(self):
+        number = ""
 
+        while (
+            self.current is not None
+            and self.current.isdigit()
+        ):
+            number += self.current
+            self.advance()
+
+        return Token(TokenType.NUMBER, int(number))
+
+    def read_identifier(self):
         word = ""
 
         while (
@@ -37,37 +47,33 @@ class Lexer:
             and (
                 self.current.isalnum()
                 or self.current == "_"
-                or ord(self.current) > 127
+                or ord(self.current) >= 128
             )
         ):
-
             word += self.current
             self.advance()
 
-        return word
+        if word in self.KEYWORDS:
+            return Token(TokenType.KEYWORD, word)
 
-    def read_number(self):
-
-        number = ""
-
-        while self.current is not None and self.current.isdigit():
-            number += self.current
-            self.advance()
-
-        return Token(TokenType.NUMBER, int(number))
+        return Token(TokenType.IDENTIFIER, word)
 
     def read_string(self):
-
-        self.advance()
+        self.advance()  # Skip opening quote
 
         value = ""
 
-        while self.current is not None and self.current != '"':
-
+        while (
+            self.current is not None
+            and self.current != '"'
+        ):
             value += self.current
             self.advance()
 
-        self.advance()
+        if self.current != '"':
+            raise Exception("Unterminated string")
+
+        self.advance()  # Skip closing quote
 
         return Token(TokenType.STRING, value)
 
@@ -77,16 +83,29 @@ class Lexer:
 
         while self.current is not None:
 
-            if self.current.isspace():
-                self.skip_space()
+            if self.current in (" ", "\t", "\r"):
+                self.skip_whitespace()
+                continue
+
+            if self.current == "\n":
+                tokens.append(Token(TokenType.NEWLINE, "\\n"))
+                self.advance()
+                continue
+
+            if self.current.isdigit():
+                tokens.append(self.read_number())
                 continue
 
             if self.current == '"':
                 tokens.append(self.read_string())
                 continue
 
-            if self.current.isdigit():
-                tokens.append(self.read_number())
+            if (
+                self.current.isalpha()
+                or self.current == "_"
+                or ord(self.current) >= 128
+            ):
+                tokens.append(self.read_identifier())
                 continue
 
             if self.current == "+":
@@ -124,24 +143,10 @@ class Lexer:
                 self.advance()
                 continue
 
-            if (
-                self.current.isalpha()
-                or self.current == "_"
-                or ord(self.current) > 127
-            ):
+            raise Exception(
+                f"Unexpected character '{self.current}'"
+            )
 
-                word = self.read_word()
-
-                if word in KEYWORDS:
-                    tokens.append(Token(TokenType.KEYWORD, word))
-                else:
-                    tokens.append(Token(TokenType.IDENTIFIER, word))
-
-                continue
-
-            print("Unknown Character:", self.current)
-            self.advance()
-
-        tokens.append(Token(TokenType.EOF, ""))
+        tokens.append(Token(TokenType.EOF, None))
 
         return tokens
